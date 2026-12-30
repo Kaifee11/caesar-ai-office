@@ -76,8 +76,13 @@ body.night .stage{background:linear-gradient(180deg,#101736 0,#1d2a5c 60%,#2c245
 /* name tags + speech bubbles (CSS2D) */
 .lbl{pointer-events:none}
 .lbl-in{display:flex;flex-direction:column;align-items:center;gap:5px;transform:translateY(-78%)}
-.tag{padding:2.5px 11px;border-radius:999px;color:#fff;font-size:12.5px;font-weight:900;white-space:nowrap;
-  box-shadow:0 4px 10px rgba(30,40,90,.3);border:2px solid rgba(255,255,255,.85)}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:2.5px 11px;border-radius:999px;color:#fff;font-size:12.5px;font-weight:900;white-space:nowrap;
+  box-shadow:0 4px 10px rgba(30,40,90,.3);border:2px solid rgba(255,255,255,.85);transition:box-shadow .25s}
+.tag-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#2fd4a7;box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+.tag.busy{box-shadow:0 0 0 2.5px #ffb52e,0 6px 14px rgba(255,160,50,.55)}
+.tag.busy .tag-dot{background:#ffb52e;animation:tagPulse 1s ease-in-out infinite}
+@keyframes tagPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.45)}}
+.tag-status{padding:1px 7px;border-radius:999px;background:rgba(58,36,0,.38);font-size:10.5px;font-weight:900;letter-spacing:.5px}
 .bubble3d{max-width:200px;padding:7px 12px;border-radius:14px;background:#fff;color:#26304d;
   font-size:13px;font-weight:700;line-height:1.45;text-align:center;position:relative;
   box-shadow:0 10px 24px rgba(40,55,120,.3);opacity:0;transform:translateY(6px) scale(.88);
@@ -88,10 +93,13 @@ body.night .stage{background:linear-gradient(180deg,#101736 0,#1d2a5c 60%,#2c245
 
 /* ---------- lower panels ---------- */
 .roster{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.chip{border:2px solid rgba(120,135,190,.35);background:var(--card);color:var(--ink);border-radius:999px;
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid rgba(120,135,190,.35);background:var(--card);color:var(--ink);border-radius:999px;
   padding:7px 14px;font-weight:800;font-size:13.5px;transition:.15s}
 .chip:hover{transform:translateY(-2px)}
 .chip.on{color:#fff;border-color:transparent}
+.chip-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#2fd4a7;box-shadow:0 0 0 3px rgba(47,212,167,.22)}
+.chip.busy .chip-dot{background:#ffb52e;box-shadow:0 0 0 3px rgba(255,181,46,.3)}
+.chip-count{padding:1px 8px;border-radius:999px;background:#ffb52e;color:#3a2400;font-size:11px;font-weight:900;white-space:nowrap}
 .panels{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-top:16px}
 .panel{background:var(--card);border-radius:24px;padding:20px;box-shadow:var(--shadow);transition:background .5s}
 .panel h2{margin:0 0 4px;font-family:"ZCOOL KuaiLe",cursive;font-weight:400;font-size:23px;letter-spacing:1px}
@@ -132,6 +140,25 @@ body.night .stage{background:linear-gradient(180deg,#101736 0,#1d2a5c 60%,#2c245
 .task button.del:hover{background:rgba(255,92,122,.26)}
 body.night .task button.del{color:#ff9db4}
 .empty{color:var(--muted);font-size:14px;padding:8px 2px}
+.backup{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.backup-btn{border:2px solid rgba(120,135,190,.45);background:transparent;color:var(--ink);border-radius:999px;
+  padding:7px 15px;font-weight:800;font-size:13px;transition:.15s}
+.backup-btn:hover{border-color:#ffb52e;background:rgba(255,181,46,.14);transform:translateY(-1px)}
+.backup-btn:active{transform:scale(.96)}
+.backup-msg{flex:1 1 160px;min-width:0;font-size:12.5px;font-weight:700;line-height:1.45;color:var(--muted)}
+.backup-msg.ok{color:#0d8a5f}
+.backup-msg.err{color:#d63a5c}
+body.night .backup-msg.ok{color:#2fd4a7}
+body.night .backup-msg.err{color:#ff9db4}
+.import-confirm{margin-top:12px;padding:13px 15px;border-radius:16px;
+  border:2px solid rgba(255,181,46,.65);background:rgba(255,181,46,.12)}
+.import-confirm[hidden]{display:none}
+.import-confirm p{margin:0;font-size:13.5px;font-weight:700;line-height:1.65}
+.import-confirm .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.import-confirm .row button{border:0;border-radius:999px;padding:8px 17px;font-weight:900;font-size:13.5px;transition:.15s}
+.import-confirm .row button:active{transform:scale(.96)}
+.import-confirm .yes{background:linear-gradient(135deg,#ffb52e,#ff8a3d);color:#3a2400;box-shadow:0 6px 14px rgba(255,160,50,.35)}
+.import-confirm .no{background:rgba(120,135,190,.22);color:var(--ink)}
 footer{margin-top:20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7}
 
 /* ---------- software boot splash ---------- */
@@ -519,12 +546,25 @@ body.night .autostart .status .wait{color:#ffd94d}
 
     <section class="panel" aria-label="派活板">
       <h2>CEO 派活板</h2>
-      <p class="sub">你负责发任务，凯撒统筹全局。派完他立刻跑回工位开干。任务存在这台设备的浏览器里，刷新、关掉再打开都还在。</p>
+      <p class="sub">你负责发任务，凯撒统筹全局。派完他立刻跑回工位开干，名牌变「赶工中」；活儿干完或删掉，就恢复空闲摸鱼。任务存在这台设备的浏览器里，刷新、关掉再打开都还在；怕清缓存丢活儿，就导出 JSON 备份，换设备导入恢复。</p>
       <form class="assign" id="assignForm">
         <select id="assignWho" aria-label="派给谁"></select>
         <input id="assignWhat" type="text" maxlength="60" placeholder="比如：把这周的活儿给我整明白" aria-label="任务内容">
         <button class="btn pink" type="submit">派活</button>
       </form>
+      <div class="backup">
+        <button class="backup-btn" id="btnExport" type="button">导出备份 JSON</button>
+        <button class="backup-btn" id="btnImport" type="button">导入备份恢复</button>
+        <input id="importFile" type="file" accept=".json,application/json" hidden aria-label="选择要导入的备份 JSON 文件">
+        <span class="backup-msg" id="backupMsg" role="status" aria-live="polite"></span>
+      </div>
+      <div class="import-confirm" id="importConfirm" hidden role="alertdialog" aria-labelledby="importSummary">
+        <p id="importSummary"></p>
+        <div class="row">
+          <button class="yes" id="importYes" type="button">确认导入，替换当前任务</button>
+          <button class="no" id="importNo" type="button">取消</button>
+        </div>
+      </div>
       <ul class="tasks" id="taskList"></ul>
     </section>
   </div>
@@ -1600,14 +1640,19 @@ function buildCharacter(m){
   var inner = document.createElement("div"); inner.className = "lbl-in";
   var bubble = document.createElement("div"); bubble.className = "bubble3d";
   var tag = document.createElement("div"); tag.className = "tag";
-  tag.textContent = m.name; tag.style.background = m.accent;
+  tag.style.background = m.accent;
+  var tagDot = document.createElement("span"); tagDot.className = "tag-dot";
+  var tagName = document.createElement("span"); tagName.textContent = m.name;
+  var tagStatus = document.createElement("span"); tagStatus.className = "tag-status";
+  tagStatus.hidden = true;
+  tag.appendChild(tagDot); tag.appendChild(tagName); tag.appendChild(tagStatus);
   inner.appendChild(bubble); inner.appendChild(tag); lbl.appendChild(inner);
   var labelObj = new THREE.CSS2DObject(lbl);
   labelObj.position.set(0, 1.86, 0); group.add(labelObj);
 
   group.traverse(function(o){ o.userData.memberId = m.id; });
   return { group:group, rig:rig, head:head, armL:armL, armR:armR,
-           legL:legL, legR:legR, bubble:bubble };
+           legL:legL, legR:legR, bubble:bubble, tag:tag, tagStatus:tagStatus };
 }
 
 /* selection ring */
@@ -1624,7 +1669,7 @@ MEMBERS.forEach(function(m, i){
   scene.add(p.group);
   var c = { m:m, parts:p, state:"work", timer:5 + i * 1.7 + Math.random() * 4,
     target:null, next:null, nextDur:6, nextYaw:0, faceYaw:0, sit:1, sitY:-0.1,
-    phase:Math.random() * 6, jumpT:-1, lineIdx:0, partner:null, busy:false,
+    phase:Math.random() * 6, jumpT:-1, lineIdx:0, partner:null, busy:false, taskCount:0,
     speed:1.7, patrolling:false, patrolQueue:[], spot:null, catchCd:0,
     bubbleTimer:null, off:Math.random() * 10 };
   chars[m.id] = c; charList.push(c);
@@ -1773,9 +1818,19 @@ var ACTIVITY = {
   chat:"凑一块儿聊天", idle:"站着发呆放空", meet:"开会中", patrol:"巡视办公室"
 };
 function activityText(c){
-  if(c.state === "chat" && c.partner) return "在和 " + c.partner.m.name + " 聊天";
+  if(c.busy){
+    var n = "手头 " + c.taskCount + " 个活儿";
+    if(c.state === "meet") return "开会中 · " + n + "待干";
+    if(c.state === "walk" && mode === "meeting") return "去开会 · " + n + "待干";
+    if(c.state === "walk") return "接到活儿，正跑回工位 · " + n;
+    return "赶工中，键盘冒烟 · " + n;
+  }
+  if(c.state === "chat" && c.partner) return "空闲摸鱼，在和 " + c.partner.m.name + " 聊天";
   if(c.state === "walk" && c.patrolling) return "巡视办公室，专抓摸鱼";
-  if(c.state === "work" && c.busy) return "赶工中，键盘冒烟";
+  if(c.state === "work") return "空闲中，在工位摸鱼等活儿";
+  if(c.state === "sofa") return "空闲摸鱼，在沙发上躺平";
+  if(c.state === "coffee") return "空闲摸鱼，在茶水间接咖啡";
+  if(c.state === "idle") return "空闲摸鱼，站着发呆放空";
   return ACTIVITY[c.state] || c.state;
 }
 
@@ -2015,16 +2070,38 @@ function setMode(next){
       if(mode === "meeting") speak(chars.caesar, "汇报完毕。散会前先说好，谁都不许提前摸鱼。", 4200);
     }, 5200 + reporters.length * 2400));
   } else if(mode === "slack"){
+    /* only the idle get to slack off; anyone with pending tasks stays at
+       their desk赶工, name tag still showing 赶工中 */
     var staff = charList.filter(function(c){ return c.m.id !== "caesar"; });
+    var idleStaff = staff.filter(function(c){ return !c.busy; });
+    var busyStaff = staff.filter(function(c){ return c.busy; });
+    busyStaff.forEach(function(c){ returnHome(c, 2.2); });
     var spots = [sofaSpots[0], sofaSpots[1], sofaSpots[2], coffeeSpots[0], coffeeSpots[1], coffeeSpots[2]];
-    staff.slice(0, 6).forEach(function(c, i){ goSpot(c, spots[i], 1e9, 1.9); });
-    var a = staff[6], b = staff[7];
-    a.partner = b; b.partner = a;
-    a.nextSitY = -0.1; b.nextSitY = -0.1;
-    goTo(a, 1.52, 0.1, "chat", 1e9, Math.PI/2, 1.9);
-    goTo(b, 2.48, 0.1, "chat", 1e9, -Math.PI/2, 1.9);
-    startPatrol(chars.caesar);
-    speak(chars.caesar, "摸鱼时间到！都给我放松，我巡视全场。", 4000);
+    idleStaff.slice(0, 6).forEach(function(c, i){ goSpot(c, spots[i], 1e9, 1.9); });
+    var rest = idleStaff.slice(6);
+    if(rest.length >= 2){
+      var a = rest[0], b = rest[1];
+      a.partner = b; b.partner = a;
+      a.nextSitY = -0.1; b.nextSitY = -0.1;
+      goTo(a, 1.52, 0.1, "chat", 1e9, Math.PI/2, 1.9);
+      goTo(b, 2.48, 0.1, "chat", 1e9, -Math.PI/2, 1.9);
+      rest.slice(2).forEach(function(c, i){
+        c.nextSitY = -0.1;
+        goTo(c, -1.5 + i * 1.6, 2.3, "idle", 1e9, Math.random() * Math.PI * 2, 1.9);
+      });
+    } else if(rest.length === 1){
+      rest[0].nextSitY = -0.1;
+      goTo(rest[0], 0, 0.2, "idle", 1e9, Math.random() * Math.PI * 2, 1.9);
+    }
+    if(chars.caesar.busy){
+      returnHome(chars.caesar, 2.2);
+      speak(chars.caesar, "摸鱼时间到！没活儿的放松，我手头还有 " + chars.caesar.taskCount + " 个活儿，坐镇赶工。", 4400);
+    } else {
+      startPatrol(chars.caesar);
+      speak(chars.caesar, busyStaff.length
+        ? "摸鱼时间到！没活儿的放松，有活儿的回工位赶工，我巡视全场。"
+        : "摸鱼时间到！都给我放松，我巡视全场。", 4200);
+    }
   } else {
     charList.forEach(function(c){ returnHome(c, 1.9); });
   }
@@ -2116,10 +2193,72 @@ function saveTasks(){
   try { window.localStorage.setItem(TASK_KEY, JSON.stringify(tasks)); }
   catch(e){ /* storage unavailable/full: board still works for this session */ }
 }
+/* ---- employee status linkage: pending tasks drive busy/idle state ---- */
+function updateStatusVisuals(c){
+  c.parts.tag.classList.toggle("busy", c.busy);
+  c.parts.tagStatus.hidden = !c.busy;
+  c.parts.tagStatus.textContent = c.taskCount > 1 ? "赶工中 ×" + c.taskCount : "赶工中";
+  var chip = chips[c.m.id];
+  if(chip){
+    chip.classList.toggle("busy", c.busy);
+    chip.innerHTML = '<span class="chip-dot"></span><span class="chip-name"></span>'
+      + (c.busy ? '<span class="chip-count">赶工中' + (c.taskCount > 1 ? " ×" + c.taskCount : "") + "</span>" : "");
+    chip.querySelector(".chip-name").textContent = c.m.name;
+    var label = c.m.name + (c.busy ? "，赶工中，手头 " + c.taskCount + " 个活儿" : "，空闲摸鱼中");
+    chip.setAttribute("aria-label", label);
+    chip.title = label;
+  }
+}
+function joinSlack(c){
+  var spot = pickFree(sofaSpots.concat(coffeeSpots));
+  if(spot){ goSpot(c, spot, 1e9, 1.9); return; }
+  c.nextSitY = -0.1;
+  goTo(c, 0, 0.2, "idle", 1e9, Math.random() * Math.PI * 2, 1.9);
+}
+function detachPartner(c){
+  if(!c.partner) return null;
+  var p = c.partner;
+  c.partner = null;
+  if(p.partner === c) p.partner = null;
+  return p;
+}
+function headBackToDesk(c){
+  if(mode === "meeting") return; /* finish the meeting first, desk after */
+  var partner = detachPartner(c);
+  if(partner && !partner.busy){
+    if(mode === "slack") joinSlack(partner);
+    else returnHome(partner, 2.4);
+  }
+  var atDesk = c.state === "work"
+    && Math.hypot(c.parts.group.position.x - c.m.home[0],
+                  c.parts.group.position.z - c.m.home[1]) < 0.08;
+  if(atDesk){ c.timer = Math.max(c.timer, 6); return; }
+  returnHome(c, 2.7);
+}
+function becomeIdle(c){
+  detachPartner(c);
+  if(mode === "slack"){
+    if(c.m.id === "caesar"){ if(!c.patrolling) startPatrol(c); }
+    else if(c.state === "work" || c.state === "walk") joinSlack(c);
+  } else if(mode === "normal" && c.state === "work"){
+    /* free again: soon wander off to slack, instead of sitting out the
+       long busy timer */
+    c.timer = Math.min(c.timer, 1.2 + Math.random() * 2.8);
+  }
+}
 function syncBusy(){
   MEMBERS.forEach(function(m){
-    if(chars[m.id]) chars[m.id].busy = tasks.some(function(t){ return t.who === m.id && !t.done; });
+    var c = chars[m.id];
+    if(!c) return;
+    var count = tasks.filter(function(t){ return t.who === m.id && !t.done; }).length;
+    var was = c.busy;
+    c.taskCount = count;
+    c.busy = count > 0;
+    updateStatusVisuals(c);
+    if(c.busy && !was) headBackToDesk(c);
+    else if(!c.busy && was) becomeIdle(c);
   });
+  refreshNow();
 }
 var whoSel = document.getElementById("assignWho");
 MEMBERS.forEach(function(m){
@@ -2146,13 +2285,24 @@ function renderTasks(){
       saveTasks();
       syncBusy();
       renderTasks();
-      if(t.done){ jump(chars[t.who]); speak(chars[t.who], "干完了！下一个活儿呢？", 3200); }
+      var c = chars[t.who];
+      if(t.done){
+        jump(c);
+        speak(c, c.busy ? "干完一个！手头还剩 " + c.taskCount + " 个，继续赶工。"
+                        : "干完了！活儿清零，空闲摸鱼模式开启。", 3400);
+      } else {
+        speak(c, "活儿又回来了，名牌变赶工中，继续干。", 3200);
+      }
     });
     li.querySelector(".del").addEventListener("click", function(){
+      var wasPending = !t.done;
       tasks.splice(idx, 1);
       saveTasks();
       syncBusy();
       renderTasks();
+      var c = chars[t.who];
+      if(wasPending && !c.busy) speak(c, "活儿取消了，空闲摸鱼走起。", 3200);
+      else if(wasPending) speak(c, "少了一个活儿，手头还剩 " + c.taskCount + " 个。", 3200);
     });
     ul.appendChild(li);
   });
@@ -2167,13 +2317,147 @@ document.getElementById("assignForm").addEventListener("submit", function(e){
   tasks.unshift({ who:who, what:what, done:false });
   saveTasks();
   input.value = "";
+  syncBusy();
   renderTasks();
   var c = chars[who];
-  c.busy = true;
   select(who, false, true);
   returnHome(c, 2.7);
-  speak(c, who === "caesar" ? "自己的活儿自己干，行，安排！" : "收到，老大！这就跑回工位开干。", 3600);
+  speak(c, who === "caesar"
+    ? "自己的活儿自己干，行，安排！" + (c.taskCount > 1 ? "手头 " + c.taskCount + " 个了。" : "")
+    : "收到，老大！这就跑回工位开干。" + (c.taskCount > 1 ? "手头 " + c.taskCount + " 个活儿，赶工中。" : ""), 3600);
   if(who !== "caesar") speak(chars.caesar, member(who).name + "，活儿接好，干漂亮点。", 3200);
+});
+
+/* ---- task backup: export / import JSON ----
+   Export downloads the whole board as a versioned JSON file. Import
+   validates the file first and asks for in-page confirmation before
+   replacing the current board, so a wrong file never wipes tasks. */
+var backupMsg = document.getElementById("backupMsg");
+function setBackupMsg(text, kind){
+  backupMsg.textContent = text;
+  backupMsg.className = "backup-msg" + (kind ? " " + kind : "");
+}
+document.getElementById("btnExport").addEventListener("click", function(){
+  var payload = {
+    app: "caesar-office",
+    type: "task-backup",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    tasks: tasks.map(function(t){ return { who:t.who, what:t.what, done:!!t.done }; })
+  };
+  var now = new Date();
+  function pad(n){ return String(n).padStart(2, "0"); }
+  var filename = "caesar-office-tasks-" + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate())
+    + "-" + pad(now.getHours()) + pad(now.getMinutes()) + ".json";
+  var blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+  setBackupMsg("已导出 " + tasks.length + " 条任务到 " + filename + "，收好它，清缓存、换设备都不怕。", "ok");
+  speak(chars.caesar, "备份导出好了，收好，别弄丢。", 3200);
+});
+
+function parseBackup(text){
+  var data;
+  try { data = JSON.parse(text); }
+  catch(e){ throw new Error("这文件不是有效的 JSON，没敢动你现在的任务。"); }
+  var list;
+  if(Array.isArray(data)){
+    list = data; /* bare task array, e.g. hand-written */
+  } else if(data && typeof data === "object"){
+    if(data.type && data.type !== "task-backup")
+      throw new Error("这不是派活板的备份文件，没敢动你现在的任务。");
+    if(typeof data.version === "number" && data.version > 1)
+      throw new Error("这份备份版本太新，这版办公室读不了，没敢动你现在的任务。");
+    if(!Array.isArray(data.tasks))
+      throw new Error("备份里找不到任务列表（tasks），没敢动你现在的任务。");
+    list = data.tasks;
+  } else {
+    throw new Error("备份格式不对，没敢动你现在的任务。");
+  }
+  var valid = [], skipped = 0;
+  list.forEach(function(t){
+    if(valid.length >= 200){ skipped++; return; }
+    if(!t || typeof t !== "object"){ skipped++; return; }
+    var owner = member(t.who)
+      || MEMBERS.filter(function(m){ return m.name === t.who; })[0];
+    if(!owner || typeof t.what !== "string" || !t.what.trim()){ skipped++; return; }
+    valid.push({ who:owner.id, what:t.what.trim().slice(0, 60), done:t.done === true });
+  });
+  if(list.length && !valid.length)
+    throw new Error("备份里的任务格式都不对（员工或任务内容对不上），没敢动你现在的任务。");
+  return { tasks:valid, skipped:skipped };
+}
+
+var pendingImport = null;
+var importConfirm = document.getElementById("importConfirm");
+var importFile = document.getElementById("importFile");
+function hideImportConfirm(){
+  pendingImport = null;
+  importConfirm.hidden = true;
+}
+document.getElementById("btnImport").addEventListener("click", function(){
+  importFile.click();
+});
+importFile.addEventListener("change", function(){
+  var file = importFile.files && importFile.files[0];
+  importFile.value = ""; /* same file can be picked again after a cancel */
+  if(!file) return;
+  hideImportConfirm();
+  if(file.size > 1024 * 1024){
+    setBackupMsg("这文件超过 1MB，不像任务备份，没敢动你现在的任务。", "err");
+    return;
+  }
+  var reader = new FileReader();
+  reader.onerror = function(){
+    setBackupMsg("文件读取失败，没敢动你现在的任务。", "err");
+  };
+  reader.onload = function(){
+    var parsed;
+    try { parsed = parseBackup(String(reader.result || "")); }
+    catch(err){ setBackupMsg(err.message, "err"); return; }
+    pendingImport = parsed;
+    var pending = parsed.tasks.filter(function(t){ return !t.done; });
+    var doneCount = parsed.tasks.length - pending.length;
+    var perPerson = MEMBERS.map(function(m){
+      var n = pending.filter(function(t){ return t.who === m.id; }).length;
+      return n ? m.name + " ×" + n : "";
+    }).filter(Boolean).join("、");
+    document.getElementById("importSummary").textContent =
+      "要导入「" + file.name + "」吗？里面有 " + parsed.tasks.length + " 条任务（未完成 "
+      + pending.length + " 条、已完成 " + doneCount + " 条"
+      + (perPerson ? "；未完成分布：" + perPerson : "")
+      + (parsed.skipped ? "；另有 " + parsed.skipped + " 条格式不对或超出上限，已跳过" : "")
+      + "）。确认后将替换当前派活板上的 " + tasks.length + " 条任务"
+      + (parsed.tasks.length ? "，有活儿的员工立刻回工位赶工。" : "，派活板会清空、全体恢复空闲摸鱼。");
+    importConfirm.hidden = false;
+    setBackupMsg("备份校验通过，等你确认再导入。", "");
+    document.getElementById("importYes").focus();
+  };
+  reader.readAsText(file);
+});
+document.getElementById("importYes").addEventListener("click", function(){
+  if(!pendingImport) return;
+  var imported = pendingImport.tasks;
+  hideImportConfirm();
+  tasks = imported;
+  saveTasks();
+  syncBusy();
+  renderTasks();
+  var pending = tasks.filter(function(t){ return !t.done; }).length;
+  setBackupMsg("导入成功：恢复了 " + tasks.length + " 条任务（未完成 " + pending
+    + " 条），已存进这台设备的浏览器。", "ok");
+  speak(chars.caesar, pending
+    ? "备份恢复好了，有活儿的都回工位赶工了。"
+    : "备份恢复好了，没未完成的活儿，全体空闲摸鱼。", 3800);
+});
+document.getElementById("importNo").addEventListener("click", function(){
+  hideImportConfirm();
+  setBackupMsg("已取消导入，当前任务一条没动。", "");
 });
 
 /* clock (page + wall) */
