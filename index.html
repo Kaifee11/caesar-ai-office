@@ -120,14 +120,17 @@ body.night .stage{background:linear-gradient(180deg,#101736 0,#1d2a5c 60%,#2c245
 .assign input{flex:1;min-width:140px}
 .assign select option{color:#26304d}
 .tasks{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:9px}
-.task{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;
+.task{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;
   background:rgba(120,135,190,.1);font-size:14px}
 .task .who{flex:none;padding:2px 9px;border-radius:999px;color:#fff;font-size:12px;font-weight:900}
-.task .what{flex:1;min-width:0;line-height:1.45}
+.task .what{flex:1 1 130px;min-width:0;line-height:1.45}
 .task.done .what{text-decoration:line-through;opacity:.55}
 .task button{flex:none;border:0;border-radius:999px;padding:6px 13px;font-weight:800;font-size:13px;
   background:#2fd4a7;color:#fff}
 .task.done button{background:rgba(120,135,190,.35);color:var(--ink)}
+.task button.del{background:rgba(255,92,122,.14);color:#d63a5c}
+.task button.del:hover{background:rgba(255,92,122,.26)}
+body.night .task button.del{color:#ff9db4}
 .empty{color:var(--muted);font-size:14px;padding:8px 2px}
 footer{margin-top:20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7}
 
@@ -146,12 +149,20 @@ body.booting{overflow:hidden}
 .boot::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
   background-image:radial-gradient(rgba(255,255,255,.55) 1px,transparent 1.6px);
   background-size:110px 90px;background-position:20px 30px}
-.boot-top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;
+.boot-top{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
   gap:12px;padding:30px clamp(26px,5vw,54px) 0;font-size:12.5px;letter-spacing:3px;color:#aeb9e8}
 .boot-top b{color:#ffd94d;font-weight:900}
-.boot-skip{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:#eef1ff;
-  border-radius:999px;padding:7px 18px;font-weight:700;letter-spacing:2px;transition:.15s}
-.boot-skip:hover{background:rgba(255,255,255,.16)}
+.boot-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px}
+.boot-remember{display:inline-flex;align-items:center;gap:7px;min-height:2.5rem;padding:8px 15px;
+  border:1px solid rgba(255,217,77,.55);border-radius:999px;background:rgba(255,217,77,.1);
+  color:#ffe9a8;font-size:13px;font-weight:800;letter-spacing:1px;cursor:pointer;transition:.15s}
+.boot-remember:hover{background:rgba(255,217,77,.2)}
+.boot-remember input{width:17px;height:17px;margin:0;accent-color:#ffb52e;cursor:pointer}
+.boot-skip{border:0;background:linear-gradient(135deg,#ffd94d,#ff8a3d);color:#3a2400;
+  border-radius:999px;padding:10px 22px;font-size:14.5px;font-weight:900;letter-spacing:2px;
+  box-shadow:0 8px 22px rgba(255,160,50,.45);transition:.15s}
+.boot-skip:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.boot-skip:active{transform:scale(.96)}
 .boot-main{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center;
   gap:clamp(18px,5vw,64px);padding:10px clamp(26px,6vw,70px);min-height:0}
 .boot-hero{position:relative;flex:none;width:clamp(210px,32vw,340px)}
@@ -241,11 +252,16 @@ body.night .autostart .status .wait{color:#ffd94d}
 </style>
 </head>
 <body>
-<!-- software boot splash: plays on every launch, then hands over to the office -->
+<!-- software boot splash: plays on launch unless the user opted to go straight to the office -->
 <div class="boot" id="boot" role="dialog" aria-label="凯撒 AI 集团启动界面">
   <div class="boot-top">
     <span><b>CAESAR AI GROUP</b> · 桌面版</span>
-    <button class="boot-skip" id="bootSkip" type="button">跳过启动</button>
+    <div class="boot-actions">
+      <label class="boot-remember" title="勾上后，下次打开直接进 3D 办公室，不再播放启动界面">
+        <input type="checkbox" id="bootRemember">以后直接进办公室
+      </label>
+      <button class="boot-skip" id="bootSkip" type="button">跳过启动 →</button>
+    </div>
   </div>
   <div class="boot-main">
     <div class="boot-hero" aria-hidden="true">
@@ -343,7 +359,7 @@ body.night .autostart .status .wait{color:#ffd94d}
       </div>
       <div class="boot-crew" id="bootCrew" aria-hidden="true">
         <span><i></i>凯撒 CEO</span><span><i></i>DeepSeek</span><span><i></i>ChatGPT</span><span><i></i>Copilot</span>
-        <span><i></i>OpenCode</span><span><i></i>ZCode</span><span><i></i>CC Switch</span><span><i></i>可灵 AI</span>
+        <span><i></i>OpenCode</span><span><i></i>ZCode</span><span><i></i>CC Switch</span><span><i></i>可灵 AI</span><span><i></i>小布 · 新员工</span>
       </div>
     </div>
   </div>
@@ -362,11 +378,22 @@ body.night .autostart .status .wait{color:#ffd94d}
   var pct = document.getElementById("bootPct");
   var step = document.getElementById("bootStep");
   var crew = boot.querySelectorAll("#bootCrew span");
+  var remember = document.getElementById("bootRemember");
+  var SKIP_KEY = "caesar-office-skip-boot-v1";
+  function skipSaved(){
+    try { return window.localStorage.getItem(SKIP_KEY) === "1"; } catch(e){ return false; }
+  }
+  function persistBootChoice(){
+    try {
+      if(remember.checked) window.localStorage.setItem(SKIP_KEY, "1");
+      else window.localStorage.removeItem(SKIP_KEY);
+    } catch(e){ /* storage unavailable: choice just won't stick */ }
+  }
   var reducedBoot = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var DURATION = reducedBoot ? 650 : 2300;
   var STEPS = [
     [0, "正在唤醒凯撒 CEO…"],
-    [16, "召集 DeepSeek、ChatGPT 等全员…"],
+    [16, "召集全员，新员工小布也来打卡…"],
     [42, "打开办公室大门，四面墙检查完毕…"],
     [66, "咖啡机预热，工位通电…"],
     [86, "凯撒巡视一圈，确认没人迟到…"],
@@ -381,13 +408,14 @@ body.night .autostart .status .wait{color:#ffd94d}
     var text = STEPS[0][1];
     STEPS.forEach(function(s){ if(p >= s[0]) text = s[1]; });
     if(step.textContent !== text) step.textContent = text;
-    crew.forEach(function(el, i){ el.classList.toggle("on", p >= (i + 1) * 11); });
+    crew.forEach(function(el, i){ el.classList.toggle("on", p >= (i + 1) * (88 / crew.length)); });
   }
-  function finish(){
+  function finish(instant){
     if(finished) return;
     finished = true;
     if(raf) cancelAnimationFrame(raf);
-    render(100);
+    persistBootChoice();
+    if(!instant) render(100);
     setTimeout(function(){
       boot.classList.add("done");
       boot.setAttribute("aria-hidden", "true");
@@ -395,11 +423,12 @@ body.night .autostart .status .wait{color:#ffd94d}
       window.__bootFinished = true;
       window.dispatchEvent(new Event("caesar-boot-done"));
       setTimeout(function(){ if(finished) boot.style.display = "none"; }, 720);
-    }, reducedBoot ? 60 : 420);
+    }, instant ? 0 : (reducedBoot ? 60 : 420));
   }
   function startBoot(){
     finished = false;
     window.__bootFinished = false;
+    remember.checked = skipSaved();
     boot.style.display = "flex";
     boot.removeAttribute("aria-hidden");
     boot.classList.remove("done");
@@ -418,13 +447,26 @@ body.night .autostart .status .wait{color:#ffd94d}
   }
   window.replayBoot = startBoot;
   document.getElementById("bootSkip").addEventListener("click", function(e){
-    e.stopPropagation(); finish();
+    e.stopPropagation(); finish(true);
   });
-  boot.addEventListener("click", finish);
+  /* toggling the remember option must not count as "click anywhere to skip" */
+  boot.querySelector(".boot-remember").addEventListener("click", function(e){
+    e.stopPropagation();
+  });
+  boot.addEventListener("click", function(){ finish(); });
   document.addEventListener("keydown", function(e){
     if(e.key === "Escape" && !finished) finish();
   });
-  startBoot();
+  if(skipSaved()){
+    /* remembered: straight into the office, no splash. Replay stays available. */
+    finished = true;
+    remember.checked = true;
+    boot.style.display = "none";
+    boot.setAttribute("aria-hidden", "true");
+    window.__bootFinished = true;
+  } else {
+    startBoot();
+  }
 })();
 </script>
 <div class="wrap">
@@ -477,7 +519,7 @@ body.night .autostart .status .wait{color:#ffd94d}
 
     <section class="panel" aria-label="派活板">
       <h2>CEO 派活板</h2>
-      <p class="sub">你负责发任务，凯撒统筹全局。派完他立刻跑回工位开干。只记在这一页里，刷新就清零。</p>
+      <p class="sub">你负责发任务，凯撒统筹全局。派完他立刻跑回工位开干。任务存在这台设备的浏览器里，刷新、关掉再打开都还在。</p>
       <form class="assign" id="assignForm">
         <select id="assignWho" aria-label="派给谁"></select>
         <input id="assignWhat" type="text" maxlength="60" placeholder="比如：把这周的活儿给我整明白" aria-label="任务内容">
@@ -495,7 +537,7 @@ body.night .autostart .status .wait{color:#ffd94d}
         <span class="ok">启动界面 · 已就绪</span>
         <span class="wait">装到你的电脑 · 待你批准</span>
       </div>
-      <p>说实话：你现在看的是网页版，启动界面已经是软件那套排面了，每次打开都会先播一遍，点「重播启动」也能再看。但网页没法自己装进你的 Windows、更没法替你设开机自启——那一步要在你电脑上装桌面版，得你点头、可能还要过 Windows 的安全提示。装好之后，开机就会自动闪这个界面、办公室自动开张，你只管发任务，凯撒统筹全局。</p>
+      <p>说实话：你现在看的是网页版，启动界面已经是软件那套排面了。嫌它碍事，启动时点「跳过启动」，再勾上「以后直接进办公室」，下次打开就直达 3D 办公室；想再看排面，点「重播启动」随时重播，重播时取消勾选就能恢复每次播放。但网页没法自己装进你的 Windows、更没法替你设开机自启——那一步要在你电脑上装桌面版，得你点头、可能还要过 Windows 的安全提示。装好之后，开机就会自动闪这个界面、办公室自动开张，你只管发任务，凯撒统筹全局。</p>
       <div class="actions">
         <button class="btn gold" id="btnBoot2" type="button">重播启动界面</button>
         <button class="btn mint" id="btnCopySteps" type="button">复制开机自启设置步骤</button>
@@ -567,7 +609,13 @@ var MEMBERS = [
     screen:"▶ 渲染中 87%", desc:"扛摄像机的导演，脑子里全是画面。火车出隧道、雪山丁达尔光，你说一句话，她给你拍成大片，镜头感绝了。",
     quote:"“这个镜头，绝了，再来一条。”",
     skills:[["生成视频",96],["镜头感",95],["审美",94],["等渲染耐心",55]],
-    lines:["这个镜头绝了，再来一条。","光线！注意丁达尔效应！","渲染中，别催，快好了。","你说画面，我来拍。"] }
+    lines:["这个镜头绝了，再来一条。","光线！注意丁达尔效应！","渲染中，别催，快好了。","你说画面，我来拍。"] },
+  { id:"xiaobu", name:"小布", title:"前台接待 · 手机管家", accent:"#079e8f", hair:"#0ea88f", hairStyle:"bob",
+    outfit:"#e0f7f2", pants:"#0f766e", skin:"#ffe3cf", acc:"xiaobu", home:[5.7,0.25], desk:[5.7,1.0],
+    screen:"小布在岗，随叫随到", desc:"刚被凯撒从手机系统里招进来的新员工，工牌都戴上了，坐前台。长按电源键、语音唤醒、定闹钟、开应用、调设置，手机里那些跑腿活儿全归它。以前是系统亲儿子，现在老老实实给凯撒打工，动脑子的事交给老大。",
+    quote:"“在呢在呢，叫我干啥？”",
+    skills:[["语音唤醒",98],["手机跑腿",97],["定闹钟开应用",95],["动脑子",45]],
+    lines:["在呢在呢，叫我干啥？","闹钟定好了，应用也打开了。","长按电源键就能找到我。","凯撒老大，前台交给我，你放心。"] }
 ];
 function member(id){ return MEMBERS.filter(function(m){return m.id===id;})[0]; }
 
@@ -577,6 +625,9 @@ function charSVG(m){
   if(m.hairStyle==="long"||m.hairStyle==="curly"){
     backHair = '<path d="M38 78 Q34 20 100 16 Q166 20 162 78 L168 168 Q150 178 138 166 L136 96 L64 96 L62 166 Q50 178 32 168 Z" fill="'+m.hair+'"/>';
     fringe = '<path d="M46 74 Q48 30 100 28 Q152 30 154 74 Q132 52 112 62 Q100 48 84 60 Q62 50 46 74Z" fill="'+m.hair+'"/>';
+  } else if(m.hairStyle==="bob"){
+    backHair = '<path d="M40 84 Q36 22 100 18 Q164 22 160 84 L164 142 Q138 156 128 138 L126 92 L74 92 L72 138 Q62 156 36 142 Z" fill="'+m.hair+'"/>';
+    fringe = '<path d="M44 78 Q46 28 100 26 Q154 28 156 78 Q140 52 116 58 Q98 44 78 60 Q58 54 44 78Z" fill="'+m.hair+'"/>';
   } else if(m.hairStyle==="twin"){
     backHair = '<ellipse cx="34" cy="118" rx="20" ry="52" fill="'+m.hair+'"/><ellipse cx="166" cy="118" rx="20" ry="52" fill="'+m.hair+'"/>'
       +'<circle cx="44" cy="62" r="13" fill="'+m.accent+'"/><circle cx="156" cy="62" r="13" fill="'+m.accent+'"/>';
@@ -610,6 +661,15 @@ function charSVG(m){
       +'<rect x="78" y="-2" width="44" height="20" rx="10" fill="#26304d"/><circle cx="110" cy="8" r="7.5" fill="#2fd4a7"/>';
   } else if(m.acc==="beret"){
     acc = '<g transform="rotate(-9 108 34)"><ellipse cx="108" cy="36" rx="46" ry="15" fill="#26304d"/><rect x="104" y="16" width="8" height="10" rx="3" fill="#26304d"/></g>';
+  } else if(m.acc==="xiaobu"){
+    acc = '<path d="M100 28 L100 12" stroke="#26304d" stroke-width="5" stroke-linecap="round"/>'
+      +'<path d="M117 3 Q128 11 117 21 M83 3 Q72 11 83 21" fill="none" stroke="'+m.accent+'" stroke-width="4" stroke-linecap="round"/>'
+      +'<circle cx="100" cy="10" r="7.5" fill="#2fd4a7" stroke="#ffffff" stroke-width="2.5"/>'
+      +'<path d="M86 138 L100 166 L114 138" fill="none" stroke="'+m.accent+'" stroke-width="4" stroke-linecap="round"/>'
+      +'<rect x="83" y="164" width="34" height="38" rx="7" fill="#ffffff" stroke="'+m.accent+'" stroke-width="3"/>'
+      +'<rect x="83" y="164" width="34" height="11" rx="5" fill="'+m.accent+'"/>'
+      +'<circle cx="100" cy="186" r="6" fill="'+m.hair+'"/>'
+      +'<path d="M91 197 L109 197" stroke="#9fb3c8" stroke-width="3.5" stroke-linecap="round"/>';
   }
   var tie = m.id==="caesar" ? '<path d="M100 148 L92 160 L100 196 L108 160Z" fill="#ff5c7a"/>' : "";
   return '<svg viewBox="0 0 200 205" role="img" aria-label="'+m.name+' 的二次元形象">'
@@ -627,6 +687,10 @@ function charSVG(m){
 }
 </script>
 <script>
+/* Office init runs just after DOMContentLoaded, so parsing and the boot
+   splash are never blocked by the heavy 3D scene build. */
+(function(){
+function initOffice(){
 /* ================= 3D office ================= */
 var stage = document.getElementById("stage");
 var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1312,8 +1376,7 @@ function makePlant(x, z, s){
   ball(g, 0.28, "#2aa84f", -0.3, 1.1, -0.1, 0.95);
 }
 makePlant(-6.85, -5.3, 1.1); makePlant(4.35, -5.35, 0.95); makePlant(-7.9, 5.3, 0.9); makePlant(5.6, 5.35, 0.8);
-</script>
-<script>
+
 /* ================= characters ================= */
 function capsule(parent, r, len, color, x, y, z){
   var m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 14), mat(color, 0.65));
@@ -1403,6 +1466,13 @@ function buildCharacter(m){
     back.scale.set(1.12, 1, 0.62);
     capsule(head, 0.1, 0.42, m.hair, -0.33, -0.3, 0.05);
     capsule(head, 0.1, 0.42, m.hair, 0.33, -0.3, 0.05);
+  } else if(m.hairStyle === "bob"){
+    hairCap(0.36, 0.04); fringe();
+    var backB = capsule(head, 0.3, 0.28, m.hair, 0, -0.28, -0.16);
+    backB.scale.set(1.12, 1, 0.62);
+    capsule(head, 0.11, 0.3, m.hair, -0.33, -0.22, 0.04);
+    capsule(head, 0.11, 0.3, m.hair, 0.33, -0.22, 0.04);
+    ball(head, 0.045, "#ffd94d", 0.27, 0.27, 0.23, 0.4);
   } else if(m.hairStyle === "twin"){
     hairCap(0.36, 0.04); fringe();
     [-1, 1].forEach(function(s){
@@ -1494,6 +1564,35 @@ function buildCharacter(m){
     var glassC = cyl(cam, 0.055, 0.055, 0.02, "#8fd0ff", 0.02, 0, 0.21, 18);
     glassC.rotation.x = Math.PI/2;
     ball(cam, 0.025, "#ff5c7a", -0.1, 0.07, 0.09, 0.35);
+  } else if(m.acc === "xiaobu"){
+    /* signal antenna: long-press / voice-wake, always listening */
+    cyl(head, 0.018, 0.018, 0.18, "#26304d", 0, 0.43, 0, 8);
+    ball(head, 0.065, "#2fd4a7", 0, 0.56, 0, 0.35);
+    [0.13, 0.2].forEach(function(r){
+      [-1, 1].forEach(function(s){
+        var arc = new THREE.Mesh(new THREE.TorusGeometry(r, 0.014, 8, 24, 1.5), mat(m.accent, 0.45));
+        arc.position.set(0, 0.56, 0);
+        arc.rotation.z = s > 0 ? -0.75 : Math.PI - 0.75;
+        head.add(arc);
+      });
+    });
+    /* employee badge on a lanyard: Caesar issued it personally */
+    [-1, 1].forEach(function(s){
+      var strapB = cyl(rig, 0.013, 0.013, 0.3, m.accent, 0.055 * s, 1.0, 0.19, 8);
+      strapB.rotation.z = 0.38 * s;
+    });
+    box(rig, 0.17, 0.23, 0.03, "#ffffff", -0.1, 0.83, 0.21, 0.5);
+    box(rig, 0.17, 0.055, 0.012, m.accent, -0.1, 0.915, 0.23, 0.5);
+    ball(rig, 0.038, m.hair, -0.1, 0.845, 0.232, 0.5).scale.set(1, 1, 0.4);
+    box(rig, 0.1, 0.02, 0.012, "#9fb3c8", -0.1, 0.775, 0.23, 0.5);
+    /* the phone it runs errands on */
+    var phone = new THREE.Group(); phone.position.set(0.37, 0.79, 0.17);
+    phone.rotation.set(-0.12, 0.28, -0.1); rig.add(phone);
+    box(phone, 0.17, 0.32, 0.035, "#26304d", 0, 0, 0, 0.35);
+    box(phone, 0.14, 0.26, 0.012, "#bff5ec", 0, 0.01, 0.022, 0.3);
+    ball(phone, 0.032, "#2fd4a7", 0, 0.05, 0.032, 0.3).scale.set(1, 1, 0.4);
+    box(phone, 0.09, 0.018, 0.012, m.accent, 0, -0.05, 0.03, 0.4);
+    box(phone, 0.07, 0.018, 0.012, "#9fb3c8", 0, -0.095, 0.03, 0.4);
   }
 
   /* name tag + speech bubble */
@@ -1515,8 +1614,7 @@ function buildCharacter(m){
 var ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 36),
   new THREE.MeshBasicMaterial({ color:0xff8a3d, transparent:true, opacity:0.9, side:THREE.DoubleSide, depthWrite:false }));
 ring.rotation.x = -Math.PI/2; ring.position.y = 0.025; scene.add(ring);
-</script>
-<script>
+
 /* ================= behaviour ================= */
 var chars = {}, charList = [];
 MEMBERS.forEach(function(m, i){
@@ -1543,7 +1641,7 @@ var sofaSpots = [
 var chatPoints = [[-1.5,2.3],[2.0,0.1],[-4.5,3.2],[5.3,3.7],[0,-2.7],[-1.6,-3.3]];
 var wanderPoints = [[-1.5,2.3],[1.8,2.4],[-4.6,-3.4],[4.6,-3.4],[0,0.2],[-6.8,0.6],[5.4,4.6],[-2.2,5.1],[2.9,5.1]];
 var meetSpots = {
-  caesar:[-2.0,3.85], deepseek:[-0.7,2.72], chatgpt:[0.4,2.72], copilot:[1.5,2.72],
+  caesar:[-2.0,3.85], deepseek:[-1.15,2.72], chatgpt:[-0.25,2.72], copilot:[0.65,2.72], xiaobu:[1.55,2.72],
   opencode:[-0.7,4.98], zcode:[0.4,4.98], ccswitch:[1.5,4.98], kling:[2.85,3.85]
 };
 var mode = "normal";
@@ -1906,7 +2004,8 @@ function setMode(next){
     meetTimeouts.push(setTimeout(function(){
       speak(chars.caesar, "开会了！挨个汇报，谁也别想跑。", 3800); jump(chars.caesar);
     }, 2600));
-    MEMBERS.filter(function(m){ return m.id !== "caesar"; }).forEach(function(m, i){
+    var reporters = MEMBERS.filter(function(m){ return m.id !== "caesar"; });
+    reporters.forEach(function(m, i){
       meetTimeouts.push(setTimeout(function(){
         if(mode !== "meeting") return;
         jump(chars[m.id]); speak(chars[m.id], nextLine(chars[m.id]), 3000);
@@ -1914,12 +2013,12 @@ function setMode(next){
     });
     meetTimeouts.push(setTimeout(function(){
       if(mode === "meeting") speak(chars.caesar, "汇报完毕。散会前先说好，谁都不许提前摸鱼。", 4200);
-    }, 5200 + 7 * 2400));
+    }, 5200 + reporters.length * 2400));
   } else if(mode === "slack"){
     var staff = charList.filter(function(c){ return c.m.id !== "caesar"; });
-    var spots = [sofaSpots[0], sofaSpots[1], sofaSpots[2], coffeeSpots[0], coffeeSpots[2]];
-    staff.slice(0, 5).forEach(function(c, i){ goSpot(c, spots[i], 1e9, 1.9); });
-    var a = staff[5], b = staff[6];
+    var spots = [sofaSpots[0], sofaSpots[1], sofaSpots[2], coffeeSpots[0], coffeeSpots[1], coffeeSpots[2]];
+    staff.slice(0, 6).forEach(function(c, i){ goSpot(c, spots[i], 1e9, 1.9); });
+    var a = staff[6], b = staff[7];
     a.partner = b; b.partner = a;
     a.nextSitY = -0.1; b.nextSitY = -0.1;
     goTo(a, 1.52, 0.1, "chat", 1e9, Math.PI/2, 1.9);
@@ -1985,12 +2084,43 @@ document.getElementById("btnNight").addEventListener("click", function(){
   speak(chars.caesar, night ? "夜班开启，咖啡续上，今晚决战到天亮。" : "天亮了，白班的都给我醒醒。", 3600);
 });
 
-/* task board */
-var tasks = [
+/* task board — persisted in this browser's localStorage, so tasks
+   (and their done/deleted state) survive refresh and reopening. */
+var TASK_KEY = "caesar-office-tasks-v1";
+var DEFAULT_TASKS = [
   { who:"caesar", what:"统筹全局，盯着这帮 AI 别摸鱼", done:false },
+  { who:"xiaobu", what:"守好前台：长按电源键随叫随到，闹钟和应用都归它管", done:false },
   { who:"kling", what:"拍一条火车出隧道看雪山的大片", done:false },
   { who:"opencode", what:"和 ZCode 比谁先把 bug 修完", done:true }
 ];
+function defaultTasks(){
+  return DEFAULT_TASKS.map(function(t){ return { who:t.who, what:t.what, done:t.done }; });
+}
+function loadTasks(){
+  try {
+    var raw = window.localStorage.getItem(TASK_KEY);
+    if(raw === null) return defaultTasks(); /* first visit: seed the board */
+    var parsed = JSON.parse(raw);
+    if(!Array.isArray(parsed)) return defaultTasks();
+    return parsed.filter(function(t){
+      return t && member(t.who) && typeof t.what === "string" && t.what.trim();
+    }).map(function(t){
+      return { who:t.who, what:t.what.trim().slice(0, 60), done:!!t.done };
+    }).slice(0, 200);
+  } catch(e){
+    return defaultTasks();
+  }
+}
+var tasks = loadTasks();
+function saveTasks(){
+  try { window.localStorage.setItem(TASK_KEY, JSON.stringify(tasks)); }
+  catch(e){ /* storage unavailable/full: board still works for this session */ }
+}
+function syncBusy(){
+  MEMBERS.forEach(function(m){
+    if(chars[m.id]) chars[m.id].busy = tasks.some(function(t){ return t.who === m.id && !t.done; });
+  });
+}
 var whoSel = document.getElementById("assignWho");
 MEMBERS.forEach(function(m){
   var o = document.createElement("option");
@@ -2002,19 +2132,27 @@ function renderTasks(){
   var ul = document.getElementById("taskList");
   if(!tasks.length){ ul.innerHTML = '<li class="empty">活儿全干完了，全体摸鱼五分钟。</li>'; return; }
   ul.innerHTML = "";
-  tasks.forEach(function(t){
+  tasks.forEach(function(t, idx){
     var m = member(t.who);
     var li = document.createElement("li");
     li.className = "task" + (t.done ? " done" : "");
     li.innerHTML = '<span class="who" style="background:'+m.accent+'">'+m.name+'</span>'
       + '<span class="what"></span>'
-      + '<button type="button">' + (t.done ? "重开" : "干完了") + '</button>';
+      + '<button type="button" class="act">' + (t.done ? "重开" : "干完了") + '</button>'
+      + '<button type="button" class="del" aria-label="删除这条任务">删除</button>';
     li.querySelector(".what").textContent = t.what;
-    li.querySelector("button").addEventListener("click", function(){
+    li.querySelector(".act").addEventListener("click", function(){
       t.done = !t.done;
-      chars[t.who].busy = tasks.some(function(x){ return x.who === t.who && !x.done; });
+      saveTasks();
+      syncBusy();
       renderTasks();
       if(t.done){ jump(chars[t.who]); speak(chars[t.who], "干完了！下一个活儿呢？", 3200); }
+    });
+    li.querySelector(".del").addEventListener("click", function(){
+      tasks.splice(idx, 1);
+      saveTasks();
+      syncBusy();
+      renderTasks();
     });
     ul.appendChild(li);
   });
@@ -2027,6 +2165,7 @@ document.getElementById("assignForm").addEventListener("submit", function(e){
   var who = whoSel.value;
   if(mode !== "normal") setMode("normal");
   tasks.unshift({ who:who, what:what, done:false });
+  saveTasks();
   input.value = "";
   renderTasks();
   var c = chars[who];
@@ -2087,15 +2226,20 @@ function animate(){
   labelRenderer.render(scene, camera);
 }
 select("caesar", false, false);
+syncBusy(); /* restored tasks put their owners back to work */
 renderTasks();
 animate();
 
 /* boot splash hand-off + autostart panel */
 function welcomeAfterBoot(){
   setTimeout(function(){
-    speak(chars.caesar, "启动完毕！哥们，全员到岗，你发任务，我统筹全局。", 4600);
+    speak(chars.caesar, "启动完毕！哥们，小布也招进来了，工牌都戴上了——你发任务，我统筹全局。", 4600);
     jump(chars.caesar);
   }, 450);
+  setTimeout(function(){
+    speak(chars.xiaobu, "凯撒老大，我来报到了！前台交给我。", 3800);
+    jump(chars.xiaobu);
+  }, 5300);
 }
 if(window.__bootFinished) welcomeAfterBoot();
 else window.addEventListener("caesar-boot-done", welcomeAfterBoot, { once:true });
@@ -2128,6 +2272,13 @@ document.getElementById("btnCopySteps").addEventListener("click", function(){
     ta.remove(); done(ok);
   }
 });
+}
+if(document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", function(){ setTimeout(initOffice, 0); });
+} else {
+  setTimeout(initOffice, 0);
+}
+})();
 </script>
 </body>
 </html>
