@@ -127,6 +127,9 @@ body.night .stage{background:linear-gradient(180deg,#101736 0,#1d2a5c 60%,#2c245
   border:2px solid rgba(120,135,190,.4);border-radius:12px;padding:9px 11px;min-height:2.5rem}
 .assign input{flex:1;min-width:140px}
 .assign select option{color:#26304d}
+.assign label.due-wrap{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--muted)}
+.assign input[type="date"]{flex:none;min-width:0}
+body.night .assign input[type="date"]{color-scheme:dark}
 .tasks{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:9px}
 .task{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;
   background:rgba(120,135,190,.1);font-size:14px}
@@ -139,6 +142,20 @@ body.night .stage{background:linear-gradient(180deg,#101736 0,#1d2a5c 60%,#2c245
 .task button.del{background:rgba(255,92,122,.14);color:#d63a5c}
 .task button.del:hover{background:rgba(255,92,122,.26)}
 body.night .task button.del{color:#ff9db4}
+.prio{flex:none;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:900;white-space:nowrap}
+.prio.p-high{background:#e11d48;color:#fff}
+.prio.p-medium{background:#ffb52e;color:#5c3a00}
+.prio.p-low{background:rgba(120,135,190,.32);color:#5b6a94}
+body.night .prio.p-low{color:#c3cdf5}
+.task.done .prio{opacity:.5}
+.due{flex:none;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;
+  background:rgba(79,140,255,.13);color:#3563c9}
+body.night .due{color:#9db9ff}
+.due.today{background:rgba(255,181,46,.24);color:#96600a}
+body.night .due.today{color:#ffd94d}
+.due.overdue{background:#e11d48;color:#fff}
+.task.overdue{background:rgba(225,29,72,.09);box-shadow:inset 0 0 0 1.5px rgba(225,29,72,.45)}
+.task.done .due{opacity:.55}
 .empty{color:var(--muted);font-size:14px;padding:8px 2px}
 .backup{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .backup-btn{border:2px solid rgba(120,135,190,.45);background:transparent;color:var(--ink);border-radius:999px;
@@ -158,6 +175,9 @@ body.night .backup-msg.err{color:#ff9db4}
 .import-confirm .row button{border:0;border-radius:999px;padding:8px 17px;font-weight:900;font-size:13.5px;transition:.15s}
 .import-confirm .row button:active{transform:scale(.96)}
 .import-confirm .yes{background:linear-gradient(135deg,#ffb52e,#ff8a3d);color:#3a2400;box-shadow:0 6px 14px rgba(255,160,50,.35)}
+.import-confirm .overwrite{background:rgba(225,29,72,.14);color:#d63a5c}
+.import-confirm .overwrite:hover{background:rgba(225,29,72,.24)}
+body.night .import-confirm .overwrite{color:#ff9db4}
 .import-confirm .no{background:rgba(120,135,190,.22);color:var(--ink)}
 footer{margin-top:20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7}
 
@@ -546,22 +566,31 @@ body.night .autostart .status .wait{color:#ffd94d}
 
     <section class="panel" aria-label="派活板">
       <h2>CEO 派活板</h2>
-      <p class="sub">你负责发任务，凯撒统筹全局。派完他立刻跑回工位开干，名牌变「赶工中」；活儿干完或删掉，就恢复空闲摸鱼。任务存在这台设备的浏览器里，刷新、关掉再打开都还在；怕清缓存丢活儿，就导出 JSON 备份，换设备导入恢复。</p>
+      <p class="sub">你负责发任务，凯撒统筹全局。派完他立刻跑回工位开干，名牌变「赶工中」；活儿干完或删掉，就恢复空闲摸鱼。未完成的按优先级排队：高优先在前，同级看截止日期，逾期的标红。任务存在这台设备的浏览器里，刷新、关掉再打开都还在；导出 JSON 备份，换设备导入时可合并（两边活儿都保留）或覆盖恢复。</p>
       <form class="assign" id="assignForm">
         <select id="assignWho" aria-label="派给谁"></select>
         <input id="assignWhat" type="text" maxlength="60" placeholder="比如：把这周的活儿给我整明白" aria-label="任务内容">
+        <select id="assignPriority" aria-label="优先级">
+          <option value="high">高优先级</option>
+          <option value="medium" selected>中优先级</option>
+          <option value="low">低优先级</option>
+        </select>
+        <label class="due-wrap">截止
+          <input id="assignDue" type="date" aria-label="截止日期（可选）">
+        </label>
         <button class="btn pink" type="submit">派活</button>
       </form>
       <div class="backup">
         <button class="backup-btn" id="btnExport" type="button">导出备份 JSON</button>
-        <button class="backup-btn" id="btnImport" type="button">导入备份恢复</button>
+        <button class="backup-btn" id="btnImport" type="button">导入备份</button>
         <input id="importFile" type="file" accept=".json,application/json" hidden aria-label="选择要导入的备份 JSON 文件">
         <span class="backup-msg" id="backupMsg" role="status" aria-live="polite"></span>
       </div>
       <div class="import-confirm" id="importConfirm" hidden role="alertdialog" aria-labelledby="importSummary">
         <p id="importSummary"></p>
         <div class="row">
-          <button class="yes" id="importYes" type="button">确认导入，替换当前任务</button>
+          <button class="yes" id="importMerge" type="button">合并导入</button>
+          <button class="overwrite" id="importOverwrite" type="button">覆盖恢复</button>
           <button class="no" id="importNo" type="button">取消</button>
         </div>
       </div>
@@ -2162,8 +2191,132 @@ document.getElementById("btnNight").addEventListener("click", function(){
 });
 
 /* task board — persisted in this browser's localStorage, so tasks
-   (and their done/deleted state) survive refresh and reopening. */
+   (and their done/deleted state) survive refresh and reopening.
+   Task shape: { id, who, what, done, priority:"high"|"medium"|"low",
+   due:"YYYY-MM-DD"|null, createdAt, updatedAt }.
+   Legacy tasks (no id/priority/due/timestamps) are migrated on load:
+   priority defaults to medium, due to none, and the id is derived
+   deterministically from who+what so the same legacy task on two
+   devices still dedupes on merge instead of doubling.
+   Deletions leave a tombstone { id, deletedAt } so merging an older
+   backup from another device cannot resurrect a deleted task. */
 var TASK_KEY = "caesar-office-tasks-v1";
+var TOMB_KEY = "caesar-office-task-tombstones-v1";
+var MAX_TASKS = 200;
+var PRIORITIES = {
+  high:   { rank:0, label:"高" },
+  medium: { rank:1, label:"中" },
+  low:    { rank:2, label:"低" }
+};
+function normPriority(p){
+  if(p === "high" || p === "高") return "high";
+  if(p === "low" || p === "低") return "low";
+  return "medium";
+}
+function normDue(d){
+  if(typeof d !== "string") return null;
+  d = d.trim();
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  if(!m) return null;
+  var dt = new Date(+m[1], +m[2] - 1, +m[3]);
+  if(dt.getFullYear() !== +m[1] || dt.getMonth() !== +m[2] - 1 || dt.getDate() !== +m[3]) return null;
+  return d;
+}
+function normTs(v){
+  var n = Number(v);
+  return isFinite(n) && n > 0 ? Math.floor(n) : null;
+}
+function legacyId(who, what, occ){
+  var s = who + "|" + what, h = 5381;
+  for(var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return "legacy-" + h.toString(36) + "-" + occ;
+}
+function newTaskId(){
+  return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+}
+/* Normalize a raw task list from localStorage or a backup file.
+   opts.base: timestamp legacy tasks are anchored to (migration time
+   locally, the backup's exportedAt on import; null when unknown, in
+   which case legacy tasks get near-zero timestamps so this device
+   wins conflicts). Legacy timestamps step back 1ms per position so
+   the original list order survives the createdAt sort without
+   distorting conflict resolution against the anchor time.
+   Returns { tasks, skipped, legacy } — skipped counts invalid rows
+   and duplicate ids inside the list itself. */
+function normalizeTasks(list, opts){
+  opts = opts || {};
+  var raws = [], skipped = 0;
+  (Array.isArray(list) ? list : []).forEach(function(t){
+    if(!t || typeof t !== "object"){ skipped++; return; }
+    var owner = member(t.who)
+      || MEMBERS.filter(function(m){ return m.name === t.who; })[0];
+    if(!owner || typeof t.what !== "string" || !t.what.trim()){ skipped++; return; }
+    raws.push({ raw:t, who:owner.id, what:t.what.trim().slice(0, 60) });
+  });
+  var base = opts.base || null;
+  var occ = {}, legacy = 0, byId = {}, out = [];
+  raws.forEach(function(r, idx){
+    var t = r.raw;
+    var id = (typeof t.id === "string" && t.id.trim()) ? t.id.trim().slice(0, 80) : null;
+    if(!id){
+      var key = r.who + "|" + r.what;
+      occ[key] = (occ[key] || 0) + 1;
+      id = legacyId(r.who, r.what, occ[key] - 1);
+    }
+    var createdAt = normTs(t.createdAt);
+    var updatedAt = normTs(t.updatedAt);
+    if(!normTs(t.updatedAt) || !t.id) legacy++;
+    var anchor = base ? base - (raws.length - idx) : idx + 1;
+    if(!createdAt) createdAt = anchor;
+    if(!updatedAt) updatedAt = normTs(t.createdAt) || anchor;
+    var task = {
+      id:id, who:r.who, what:r.what, done:t.done === true,
+      priority:normPriority(t.priority), due:normDue(t.due),
+      createdAt:createdAt, updatedAt:updatedAt
+    };
+    if(byId[id]){
+      skipped++; /* duplicate id inside one list: keep the newer copy */
+      if(task.updatedAt > byId[id].updatedAt){
+        out[out.indexOf(byId[id])] = task;
+        byId[id] = task;
+      }
+      return;
+    }
+    byId[id] = task;
+    out.push(task);
+  });
+  return { tasks:out, skipped:skipped, legacy:legacy };
+}
+function normalizeTombstones(list){
+  var byId = {};
+  (Array.isArray(list) ? list : []).forEach(function(t){
+    if(!t || typeof t.id !== "string" || !t.id.trim()) return;
+    var at = normTs(t.deletedAt);
+    if(!at) return;
+    var id = t.id.trim().slice(0, 80);
+    if(!byId[id] || at > byId[id]) byId[id] = at;
+  });
+  return Object.keys(byId).map(function(id){ return { id:id, deletedAt:byId[id] }; })
+    .sort(function(a, b){ return b.deletedAt - a.deletedAt; }).slice(0, 300);
+}
+/* Pending first: priority high→low, then due date near→far (no due
+   date last), then oldest created first. Done tasks sink to the
+   bottom, most recently finished first. */
+function taskCmp(a, b){
+  if(a.done !== b.done) return a.done ? 1 : -1;
+  if(!a.done){
+    var pr = PRIORITIES[a.priority].rank - PRIORITIES[b.priority].rank;
+    if(pr) return pr;
+    if(a.due && b.due && a.due !== b.due) return a.due < b.due ? -1 : 1;
+    if(a.due && !b.due) return -1;
+    if(!a.due && b.due) return 1;
+    if(a.createdAt !== b.createdAt) return a.createdAt - b.createdAt;
+  } else if(a.updatedAt !== b.updatedAt){
+    return b.updatedAt - a.updatedAt;
+  }
+  return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+}
+function sortTasks(list){ list.sort(taskCmp); return list; }
 var DEFAULT_TASKS = [
   { who:"caesar", what:"统筹全局，盯着这帮 AI 别摸鱼", done:false },
   { who:"xiaobu", what:"守好前台：长按电源键随叫随到，闹钟和应用都归它管", done:false },
@@ -2171,7 +2324,7 @@ var DEFAULT_TASKS = [
   { who:"opencode", what:"和 ZCode 比谁先把 bug 修完", done:true }
 ];
 function defaultTasks(){
-  return DEFAULT_TASKS.map(function(t){ return { who:t.who, what:t.what, done:t.done }; });
+  return normalizeTasks(DEFAULT_TASKS, { base:Date.now() }).tasks;
 }
 function loadTasks(){
   try {
@@ -2179,20 +2332,38 @@ function loadTasks(){
     if(raw === null) return defaultTasks(); /* first visit: seed the board */
     var parsed = JSON.parse(raw);
     if(!Array.isArray(parsed)) return defaultTasks();
-    return parsed.filter(function(t){
-      return t && member(t.who) && typeof t.what === "string" && t.what.trim();
-    }).map(function(t){
-      return { who:t.who, what:t.what.trim().slice(0, 60), done:!!t.done };
-    }).slice(0, 200);
+    return sortTasks(normalizeTasks(parsed, { base:Date.now() }).tasks).slice(0, MAX_TASKS);
   } catch(e){
     return defaultTasks();
   }
 }
+function loadTombstones(){
+  try {
+    var raw = window.localStorage.getItem(TOMB_KEY);
+    if(raw === null) return [];
+    return normalizeTombstones(JSON.parse(raw));
+  } catch(e){
+    return [];
+  }
+}
 var tasks = loadTasks();
+var tombstones = loadTombstones();
+/* a live task newer than its tombstone wins; drop the stale tombstone */
+tombstones = tombstones.filter(function(tb){
+  var live = tasks.filter(function(t){ return t.id === tb.id; })[0];
+  return !live || live.updatedAt < tb.deletedAt;
+});
 function saveTasks(){
+  sortTasks(tasks);
   try { window.localStorage.setItem(TASK_KEY, JSON.stringify(tasks)); }
   catch(e){ /* storage unavailable/full: board still works for this session */ }
 }
+function saveTombstones(){
+  try { window.localStorage.setItem(TOMB_KEY, JSON.stringify(tombstones)); }
+  catch(e){ /* same as above */ }
+}
+saveTasks();      /* persist migrated ids/timestamps so they stay stable */
+saveTombstones();
 /* ---- employee status linkage: pending tasks drive busy/idle state ---- */
 function updateStatusVisuals(c){
   c.parts.tag.classList.toggle("busy", c.busy);
@@ -2267,21 +2438,43 @@ MEMBERS.forEach(function(m){
   whoSel.appendChild(o);
 });
 whoSel.value = "deepseek";
+function todayStr(){
+  var n = new Date();
+  function pad(x){ return String(x).padStart(2, "0"); }
+  return n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate());
+}
+function fmtDue(due){
+  var p = due.split("-");
+  var label = (+p[1]) + "月" + (+p[2]) + "日";
+  return +p[0] === new Date().getFullYear() ? label : p[0] + "年" + label;
+}
 function renderTasks(){
   var ul = document.getElementById("taskList");
+  sortTasks(tasks);
   if(!tasks.length){ ul.innerHTML = '<li class="empty">活儿全干完了，全体摸鱼五分钟。</li>'; return; }
   ul.innerHTML = "";
-  tasks.forEach(function(t, idx){
+  var today = todayStr();
+  tasks.forEach(function(t){
     var m = member(t.who);
+    var overdue = !t.done && t.due && t.due < today;
     var li = document.createElement("li");
-    li.className = "task" + (t.done ? " done" : "");
+    li.className = "task" + (t.done ? " done" : "") + (overdue ? " overdue" : "");
     li.innerHTML = '<span class="who" style="background:'+m.accent+'">'+m.name+'</span>'
+      + '<span class="prio p-' + t.priority + '" title="' + PRIORITIES[t.priority].label + '优先级">'
+      + PRIORITIES[t.priority].label + '</span>'
       + '<span class="what"></span>'
+      + (t.due ? '<span class="due' + (overdue ? " overdue" : (t.due === today && !t.done ? " today" : "")) + '"></span>' : "")
       + '<button type="button" class="act">' + (t.done ? "重开" : "干完了") + '</button>'
       + '<button type="button" class="del" aria-label="删除这条任务">删除</button>';
     li.querySelector(".what").textContent = t.what;
+    if(t.due){
+      li.querySelector(".due").textContent = overdue
+        ? "已逾期 · 截止 " + fmtDue(t.due)
+        : (t.due === today && !t.done ? "今天截止" : "截止 " + fmtDue(t.due));
+    }
     li.querySelector(".act").addEventListener("click", function(){
       t.done = !t.done;
+      t.updatedAt = Date.now();
       saveTasks();
       syncBusy();
       renderTasks();
@@ -2296,8 +2489,11 @@ function renderTasks(){
     });
     li.querySelector(".del").addEventListener("click", function(){
       var wasPending = !t.done;
-      tasks.splice(idx, 1);
+      tasks = tasks.filter(function(x){ return x.id !== t.id; });
+      tombstones = normalizeTombstones(
+        tombstones.concat([{ id:t.id, deletedAt:Date.now() }]));
       saveTasks();
+      saveTombstones();
       syncBusy();
       renderTasks();
       var c = chars[t.who];
@@ -2313,10 +2509,18 @@ document.getElementById("assignForm").addEventListener("submit", function(e){
   var what = input.value.trim();
   if(!what){ input.focus(); return; }
   var who = whoSel.value;
+  var dueInput = document.getElementById("assignDue");
   if(mode !== "normal") setMode("normal");
-  tasks.unshift({ who:who, what:what, done:false });
+  var now = Date.now();
+  tasks.push({
+    id:newTaskId(), who:who, what:what, done:false,
+    priority:normPriority(document.getElementById("assignPriority").value),
+    due:normDue(dueInput.value),
+    createdAt:now, updatedAt:now
+  });
   saveTasks();
   input.value = "";
+  dueInput.value = "";
   syncBusy();
   renderTasks();
   var c = chars[who];
@@ -2329,21 +2533,35 @@ document.getElementById("assignForm").addEventListener("submit", function(e){
 });
 
 /* ---- task backup: export / import JSON ----
-   Export downloads the whole board as a versioned JSON file. Import
-   validates the file first and asks for in-page confirmation before
-   replacing the current board, so a wrong file never wipes tasks. */
+   Export downloads the whole board as a versioned JSON file (v2 adds
+   id/priority/due/timestamps and deletion tombstones; v1 files from
+   older builds still import, defaulting to medium priority, no due
+   date). Import validates the file first, shows a merge preview
+   (add/update/skip counts), then lets the user pick merge — dedupe
+   by id, newer updatedAt wins, local-only tasks kept — or overwrite,
+   the original replace-everything restore. */
 var backupMsg = document.getElementById("backupMsg");
 function setBackupMsg(text, kind){
   backupMsg.textContent = text;
   backupMsg.className = "backup-msg" + (kind ? " " + kind : "");
 }
 document.getElementById("btnExport").addEventListener("click", function(){
+  sortTasks(tasks);
   var payload = {
     app: "caesar-office",
     type: "task-backup",
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
-    tasks: tasks.map(function(t){ return { who:t.who, what:t.what, done:!!t.done }; })
+    tasks: tasks.map(function(t){
+      return {
+        id:t.id, who:t.who, what:t.what, done:!!t.done,
+        priority:t.priority, due:t.due,
+        createdAt:t.createdAt, updatedAt:t.updatedAt
+      };
+    }),
+    tombstones: tombstones.map(function(tb){
+      return { id:tb.id, deletedAt:tb.deletedAt };
+    })
   };
   var now = new Date();
   function pad(n){ return String(n).padStart(2, "0"); }
@@ -2365,32 +2583,86 @@ function parseBackup(text){
   var data;
   try { data = JSON.parse(text); }
   catch(e){ throw new Error("这文件不是有效的 JSON，没敢动你现在的任务。"); }
-  var list;
+  var list, exportedAt = null, rawTombs = [];
   if(Array.isArray(data)){
     list = data; /* bare task array, e.g. hand-written */
   } else if(data && typeof data === "object"){
     if(data.type && data.type !== "task-backup")
       throw new Error("这不是派活板的备份文件，没敢动你现在的任务。");
-    if(typeof data.version === "number" && data.version > 1)
+    if(typeof data.version === "number" && data.version > 2)
       throw new Error("这份备份版本太新，这版办公室读不了，没敢动你现在的任务。");
     if(!Array.isArray(data.tasks))
       throw new Error("备份里找不到任务列表（tasks），没敢动你现在的任务。");
     list = data.tasks;
+    var exp = Date.parse(data.exportedAt);
+    if(isFinite(exp) && exp > 0) exportedAt = exp;
+    rawTombs = Array.isArray(data.tombstones) ? data.tombstones : [];
   } else {
     throw new Error("备份格式不对，没敢动你现在的任务。");
   }
-  var valid = [], skipped = 0;
-  list.forEach(function(t){
-    if(valid.length >= 200){ skipped++; return; }
-    if(!t || typeof t !== "object"){ skipped++; return; }
-    var owner = member(t.who)
-      || MEMBERS.filter(function(m){ return m.name === t.who; })[0];
-    if(!owner || typeof t.what !== "string" || !t.what.trim()){ skipped++; return; }
-    valid.push({ who:owner.id, what:t.what.trim().slice(0, 60), done:t.done === true });
-  });
-  if(list.length && !valid.length)
+  /* legacy rows (no id/updatedAt) anchor to exportedAt, so a conflict
+     is settled by whichever copy is genuinely newer; with no
+     exportedAt they anchor near zero and this device wins. */
+  var norm = normalizeTasks(list, { base:exportedAt });
+  var tombs = normalizeTombstones(rawTombs);
+  if(list.length && !norm.tasks.length && !tombs.length)
     throw new Error("备份里的任务格式都不对（员工或任务内容对不上），没敢动你现在的任务。");
-  return { tasks:valid, skipped:skipped };
+  return {
+    tasks:norm.tasks, skipped:norm.skipped, legacy:norm.legacy,
+    tombstones:tombs, exportedAt:exportedAt
+  };
+}
+function sameTaskContent(a, b){
+  return a.who === b.who && a.what === b.what && a.done === b.done
+    && a.priority === b.priority && a.due === b.due;
+}
+/* Work out what a merge would do, without touching the board:
+   new ids are added, same id keeps the newer updatedAt, older or
+   identical copies are skipped, and a tombstone newer than a task
+   deletes it (and stops an older backup resurrecting it). */
+function planMerge(imported, importedTombs){
+  var tombAt = {};
+  tombstones.concat(importedTombs).forEach(function(tb){
+    if(!tombAt[tb.id] || tb.deletedAt > tombAt[tb.id]) tombAt[tb.id] = tb.deletedAt;
+  });
+  var localById = {};
+  tasks.forEach(function(t){ localById[t.id] = t; });
+  var add = [], update = [], skip = 0;
+  imported.forEach(function(t){
+    if(tombAt[t.id] && tombAt[t.id] >= t.updatedAt){ skip++; return; }
+    var local = localById[t.id];
+    if(!local) add.push(t);
+    else if(t.updatedAt > local.updatedAt && !sameTaskContent(t, local)) update.push(t);
+    else skip++;
+  });
+  var updateById = {};
+  update.forEach(function(t){ updateById[t.id] = t; });
+  var addIds = {};
+  add.forEach(function(t){ addIds[t.id] = true; });
+  var deleteIds = [];
+  var merged = [];
+  tasks.forEach(function(t){
+    if(updateById[t.id]){ merged.push(updateById[t.id]); return; }
+    if(tombAt[t.id] && tombAt[t.id] >= t.updatedAt){ deleteIds.push(t.id); return; }
+    merged.push(t);
+  });
+  add.forEach(function(t){ merged.push(t); });
+  sortTasks(merged);
+  var trimmed = 0;
+  if(merged.length > MAX_TASKS){
+    trimmed = merged.length - MAX_TASKS;
+    merged = merged.slice(0, MAX_TASKS);
+  }
+  var liveIds = {};
+  merged.forEach(function(t){ liveIds[t.id] = true; });
+  var mergedTombs = Object.keys(tombAt)
+    .filter(function(id){ return !liveIds[id]; })
+    .map(function(id){ return { id:id, deletedAt:tombAt[id] }; });
+  return {
+    add:add, update:update, skip:skip, deleteIds:deleteIds,
+    merged:merged, tombstones:normalizeTombstones(mergedTombs),
+    trimmed:trimmed
+  };
 }
 
 var pendingImport = null;
@@ -2427,33 +2699,69 @@ importFile.addEventListener("change", function(){
       var n = pending.filter(function(t){ return t.who === m.id; }).length;
       return n ? m.name + " ×" + n : "";
     }).filter(Boolean).join("、");
+    var plan = planMerge(parsed.tasks, parsed.tombstones);
     document.getElementById("importSummary").textContent =
       "要导入「" + file.name + "」吗？里面有 " + parsed.tasks.length + " 条任务（未完成 "
       + pending.length + " 条、已完成 " + doneCount + " 条"
       + (perPerson ? "；未完成分布：" + perPerson : "")
-      + (parsed.skipped ? "；另有 " + parsed.skipped + " 条格式不对或超出上限，已跳过" : "")
-      + "）。确认后将替换当前派活板上的 " + tasks.length + " 条任务"
-      + (parsed.tasks.length ? "，有活儿的员工立刻回工位赶工。" : "，派活板会清空、全体恢复空闲摸鱼。");
+      + (parsed.skipped ? "；另有 " + parsed.skipped + " 条格式不对或与备份内重复，已跳过" : "")
+      + "）。"
+      + "合并导入：将新增 " + plan.add.length + " 条、更新 " + plan.update.length
+      + " 条、跳过 " + plan.skip + " 条（本机已有且不比备份旧、内容相同，或已删除不复活）"
+      + (plan.deleteIds.length ? "，并删除 " + plan.deleteIds.length + " 条（备份那边已删掉的）" : "")
+      + (plan.trimmed ? "，超出 " + MAX_TASKS + " 条上限的 " + plan.trimmed + " 条排最后的会被截掉" : "")
+      + "；本机独有的任务全部保留，合并后共 " + plan.merged.length + " 条。"
+      + "覆盖恢复：用备份替换当前 " + tasks.length + " 条任务，本机独有的会丢掉。"
+      + (parsed.legacy
+        ? "这份备份里有 " + parsed.legacy + " 条旧格式任务（没有优先级/截止日期/时间戳）：按中优先级、无截止日期导入，"
+          + (parsed.exportedAt
+            ? "冲突时以导出时间与本机修改时间较新的一份为准。"
+            : "且没有导出时间可比，冲突时以本机为准。")
+        : "");
     importConfirm.hidden = false;
-    setBackupMsg("备份校验通过，等你确认再导入。", "");
-    document.getElementById("importYes").focus();
+    setBackupMsg("备份校验通过，选合并还是覆盖。", "");
+    document.getElementById("importMerge").focus();
   };
   reader.readAsText(file);
 });
-document.getElementById("importYes").addEventListener("click", function(){
-  if(!pendingImport) return;
-  var imported = pendingImport.tasks;
-  hideImportConfirm();
-  tasks = imported;
+function finishImport(msg, speakLine){
   saveTasks();
+  saveTombstones();
   syncBusy();
   renderTasks();
+  setBackupMsg(msg, "ok");
+  speak(chars.caesar, speakLine, 3800);
+}
+document.getElementById("importMerge").addEventListener("click", function(){
+  if(!pendingImport) return;
+  var plan = planMerge(pendingImport.tasks, pendingImport.tombstones);
+  hideImportConfirm();
+  tasks = plan.merged;
+  tombstones = plan.tombstones;
   var pending = tasks.filter(function(t){ return !t.done; }).length;
-  setBackupMsg("导入成功：恢复了 " + tasks.length + " 条任务（未完成 " + pending
-    + " 条），已存进这台设备的浏览器。", "ok");
-  speak(chars.caesar, pending
-    ? "备份恢复好了，有活儿的都回工位赶工了。"
-    : "备份恢复好了，没未完成的活儿，全体空闲摸鱼。", 3800);
+  finishImport(
+    "合并导入完成：新增 " + plan.add.length + " 条、更新 " + plan.update.length
+    + " 条、跳过 " + plan.skip + " 条"
+    + (plan.deleteIds.length ? "、删除 " + plan.deleteIds.length + " 条" : "")
+    + "，现在共 " + tasks.length + " 条（未完成 " + pending + " 条），已存进这台设备的浏览器。",
+    pending
+      ? "两边活儿合并好了，有活儿的都回工位赶工了。"
+      : "合并好了，没未完成的活儿，全体空闲摸鱼。");
+});
+document.getElementById("importOverwrite").addEventListener("click", function(){
+  if(!pendingImport) return;
+  var imported = sortTasks(pendingImport.tasks.slice()).slice(0, MAX_TASKS);
+  var importedTombs = pendingImport.tombstones;
+  hideImportConfirm();
+  tasks = imported;
+  tombstones = importedTombs;
+  var pending = tasks.filter(function(t){ return !t.done; }).length;
+  finishImport(
+    "覆盖恢复完成：恢复了 " + tasks.length + " 条任务（未完成 " + pending
+    + " 条），已存进这台设备的浏览器。",
+    pending
+      ? "备份恢复好了，有活儿的都回工位赶工了。"
+      : "备份恢复好了，没未完成的活儿，全体空闲摸鱼。");
 });
 document.getElementById("importNo").addEventListener("click", function(){
   hideImportConfirm();
@@ -2461,8 +2769,13 @@ document.getElementById("importNo").addEventListener("click", function(){
 });
 
 /* clock (page + wall) */
+var lastBoardDate = todayStr();
 function tickClock(){
   var now = new Date();
+  if(todayStr() !== lastBoardDate){ /* crossed midnight: refresh overdue marks */
+    lastBoardDate = todayStr();
+    renderTasks();
+  }
   var hh = String(now.getHours()).padStart(2,"0"), mm = String(now.getMinutes()).padStart(2,"0");
   document.getElementById("clock").textContent = hh + ":" + mm;
   var days = ["周日","周一","周二","周三","周四","周五","周六"];
